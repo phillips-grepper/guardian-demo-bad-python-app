@@ -1,0 +1,13 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "semgrep": {
+      "type": "local",
+      "command": ["semgrep", "mcp"],
+      "enabled": true,
+      "environment": {
+        "SEMGREP_APP_TOKEN": "{env:SEMGREP_APP_TOKEN}"
+      }
+    }
+  }
+}
