@@ -28,15 +28,19 @@
 export const SemgrepGuardian = async ({ $ }) => {
   return {
     "tool.execute.after": async (input, output) => {
-      if (input.tool !== "write" && input.tool !== "edit") return
+      if (!['write', 'edit'].includes(input.tool)) return
 
-      const filePath = output?.args?.filePath
-      if (!filePath) return
+      const filePath = input.args?.filePath
+      if (!filePath) {
+        console.error(`[semgrep-guardian] ${input.tool} hook had no filePath`)
+        return
+      }
 
       const payload = JSON.stringify({ tool_info: { file_path: filePath } })
 
       try {
         await $`echo ${payload} | semgrep mcp -k post-tool-cli-scan -a windsurf`
+        console.error(`[semgrep-guardian] scanned ${filePath}`)
       } catch (err) {
         console.error("[semgrep-guardian] scan failed:", err)
       }
