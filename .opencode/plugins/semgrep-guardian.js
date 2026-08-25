@@ -14,14 +14,16 @@
 // the file path, which it re-reads itself.
 //
 // Requires: Semgrep CLI installed locally and authenticated, with Pro
-// Engine fully installed BEFORE starting OpenCode:
+// Engine fully installed BEFORE starting OpenCode. Install via pipx (or
+// uv), NOT Homebrew -- the Homebrew build of Semgrep is known to break
+// the Pro Engine install and will hang this MCP server on startup:
+//   brew uninstall semgrep   # only if previously installed via brew
 //   pipx install semgrep
 //   semgrep login
 //   semgrep install-semgrep-pro
 //   semgrep --pro --version   # must return instantly, or the MCP
 //                             # handshake will time out on startup.
-// See README.md "Running the lab with OpenCode" for troubleshooting a
-// corrupted/incomplete Pro Engine download.
+// See README.md "Running the lab with OpenCode" for full troubleshooting.
 
 export const SemgrepGuardian = async ({ $ }) => {
   return {
