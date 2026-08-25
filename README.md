@@ -84,16 +84,31 @@ This repo also ships native [OpenCode](https://opencode.ai) support, so you don'
 
 ```
 pipx install semgrep
-semgrep login && semgrep install-semgrep-pro
+semgrep login
+semgrep install-semgrep-pro
 ```
 
 `semgrep login` opens a one-time browser OAuth flow and stores credentials in `~/.semgrep/settings.yml`. Alternatively, export a `SEMGREP_APP_TOKEN` from your org's [API token settings](https://semgrep.dev/orgs/-/settings/tokens/api) — `opencode.json` in this repo already passes that env var through to the Semgrep MCP server if it's set.
 
-> **Known issue:** `semgrep install-semgrep-pro` downloads a large (~260MB) binary. If the download is interrupted, a corrupted partial file can be left behind and will cause `semgrep mcp` to hang indefinitely on startup with no error message. If OpenCode's `semgrep` MCP server shows as `failed` after a long timeout, delete the partial download and reinstall:
+> **Run `semgrep login` before `semgrep install-semgrep-pro`.** The MCP server needs Pro Engine to run scans, and it will only install it if you're authenticated.
+
+**Before starting OpenCode, verify Pro Engine actually works:**
+```
+semgrep --pro --version
+```
+This must return a version number **immediately** (no "Downloading..." progress bar, no delay). If it hangs, prints an error, or shows a download progress bar, **do not start `opencode` yet** — the Semgrep MCP server will time out and fail to connect if Pro Engine isn't fully installed and verified first. Rerun `semgrep install-semgrep-pro` and check again until `semgrep --pro --version` returns instantly.
+
+> **Known issue:** `semgrep install-semgrep-pro` downloads a large (~260MB) binary. If that download is interrupted (network drop, ctrl-C, closed terminal), it can leave a corrupted partial file behind. When that happens, `semgrep --pro --version` (and therefore `semgrep mcp`) will hang or re-attempt the download every time it's invoked — including inside OpenCode's MCP handshake, which has a 30 second timeout and will report the `semgrep` MCP server as `failed`.
+>
+> If `semgrep --pro --version` doesn't return instantly, find and remove the stale partial download, then reinstall:
 > ```
-> rm -f "$(python3 -c 'import semgrep, os; print(os.path.join(os.path.dirname(semgrep.__file__), "bin", "semgrep-core-proprietary.tmp_download"))')"
+> SEMGREP_PY=$(head -1 "$(command -v semgrep)" | sed 's/^#!//' | awk '{print $1}')
+> BIN_DIR=$("$SEMGREP_PY" -c "import semgrep, os; print(os.path.join(os.path.dirname(semgrep.__file__), 'bin'))")
+> find "$BIN_DIR" -maxdepth 1 -name "semgrep-core-proprietary*.tmp_download" -delete
 > semgrep install-semgrep-pro
+> semgrep --pro --version   # should now return instantly
 > ```
+> This resolves the interpreter through `semgrep`'s own shebang, so it works regardless of whether Semgrep was installed via `pipx`, `uv`, or Homebrew (plain `python3 -c 'import semgrep'` will fail for `pipx`/`uv` installs, since those live in an isolated venv that your system `python3` can't see). Using `find -delete` instead of `rm -f BIN_DIR/*.tmp_download` avoids a "no matches found" error under zsh when the stale file doesn't happen to exist.
 
 #### What's already wired up
 
@@ -105,7 +120,7 @@ Verify the MCP server connects:
 ```
 opencode mcp list
 ```
-You should see `semgrep` listed as `connected`.
+You should see `semgrep` listed as `connected`. If it shows `failed` with an "Operation timed out" message, go back and confirm `semgrep --pro --version` returns instantly per the steps above — this is almost always a Pro Engine install issue, not an OpenCode issue.
 
 #### Clone this repo
 

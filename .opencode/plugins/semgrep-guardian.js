@@ -13,9 +13,15 @@
 // written to disk, we reuse the "windsurf" payload shape -- it only needs
 // the file path, which it re-reads itself.
 //
-// Requires: Semgrep CLI installed locally and authenticated.
+// Requires: Semgrep CLI installed locally and authenticated, with Pro
+// Engine fully installed BEFORE starting OpenCode:
 //   pipx install semgrep
-//   semgrep login && semgrep install-semgrep-pro
+//   semgrep login
+//   semgrep install-semgrep-pro
+//   semgrep --pro --version   # must return instantly, or the MCP
+//                             # handshake will time out on startup.
+// See README.md "Running the lab with OpenCode" for troubleshooting a
+// corrupted/incomplete Pro Engine download.
 
 export const SemgrepGuardian = async ({ $ }) => {
   return {
